@@ -52,6 +52,25 @@ test('Microphone.record clears recording state after a completed recording', asy
   assert.equal(microphone.recording, false)
 })
 
+test('Microphone.record continues after the driver overruns', async () => {
+  const { Microphone, audioIn } = await setup([oneByte(1)])
+  const microphone = new Microphone()
+
+  const recording = microphone.record(1)
+  const [instance] = audioIn.getAudioInInstances()
+  const read = instance.read
+  instance.read = () => {
+    throw new Error('invalid size')
+  }
+  instance.emitReadable(1)
+  assert.equal(microphone.recording, true)
+
+  instance.read = read
+  instance.emitReadable(1)
+  await recording
+  assert.equal(microphone.recording, false)
+})
+
 test('Microphone.record opens AudioIn as mono', async () => {
   const { Microphone, audioIn } = await setup([oneByte(1)])
   const microphone = new Microphone()

@@ -57,7 +57,7 @@ async function loadDevice(board) {
   return context
 }
 
-for (const board of ['m5stackchan_cores3', 'stackchan_rt', 'takao_core2_sg90']) {
+for (const board of ['m5stackchan_cores3', 'stackchan_rt', 'takao_core2_sg90', 'takao_cores3_sg90']) {
   test(`${board}: SDK IO configuration resolves required buses and preserves peripherals`, async () => {
     const context = await loadDevice(board)
     const device = context.device

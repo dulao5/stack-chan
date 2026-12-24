@@ -78,7 +78,14 @@ export default class Microphone {
             const remaining = dataView.byteLength - writeOffset
             trace(`${remaining}\n`)
             const chunkSize = Math.min(size, remaining)
-            const chunk = this.read(chunkSize)
+            let chunk: ArrayBuffer | undefined
+            try {
+              chunk = this.read(chunkSize)
+            } catch {
+              // The driver's short buffer overran, so less audio is readable than was reported.
+              // Letting this escape would restart the robot. The next callback continues.
+              return
+            }
 
             if (!chunk) {
               finish()

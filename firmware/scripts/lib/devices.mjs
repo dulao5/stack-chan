@@ -22,6 +22,14 @@ export const devices = {
     firmwareVersionSource: 'moddable',
     sdkconfigTarget: 'm5stack_core2',
   },
+  takao_cores3_sg90: {
+    platform: './host/platforms/takao_cores3_sg90',
+    manifest: './host/app/manifest_takao_cores3_sg90.json',
+    label: 'Stack-chan Takao CoreS3 + SG90',
+    esptoolChip: 'esp32s3',
+    firmwareVersionSource: 'moddable',
+    sdkconfigTarget: 'm5stack_cores3',
+  },
 }
 
 export const aliases = {
@@ -29,6 +37,7 @@ export const aliases = {
   m5stackchan: 'm5stackchan_cores3',
   rt: 'stackchan_rt',
   takao: 'takao_core2_sg90',
+  takao_cores3: 'takao_cores3_sg90',
 }
 
 export function resolveDevice(value, prefix = '[stack-chan]') {

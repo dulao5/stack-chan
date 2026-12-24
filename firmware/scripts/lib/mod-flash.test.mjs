@@ -257,6 +257,7 @@ test('CLI MOD preflight uses the detected SDK archive range before any write', (
     '10.1.0+stackchan.2',
     '10.1.1',
     '10.1.1+stackchan.2',
+    '10.5.0',
   ]) {
     for (const minor of [6, 7, 8, 9, 10]) {
       const fixture = mkdtempSync(path.join(tmpdir(), 'stackchan-mod-flash-range-'))

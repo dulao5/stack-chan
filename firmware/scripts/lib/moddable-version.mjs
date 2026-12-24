@@ -130,6 +130,27 @@ export function prepareVersionSdkconfig({
 }
 
 /**
+ * Finds the settings that a host with the sanoTTS model needs.
+ * @param {string} manifestPath - Application manifest.
+ * @param {string} platformName - Target platform.
+ * @returns {{partitionSourcePath: string, manifestOverrides: Set<string>}|undefined} Settings, or undefined for other hosts.
+ */
+export function readSanottsProfile(manifestPath, platformName) {
+  const profile = path.resolve(libraryDirectory, '../../host/app/manifest_sanotts_profile.json')
+  const manifestOverrides = new Set()
+  let found = false
+  for (const { filename, manifest, platform } of localManifests(manifestPath, platformName)) {
+    found ||= filename === profile
+    for (const key of Object.keys({ ...manifest.esp32Config, ...platform?.esp32Config })) manifestOverrides.add(key)
+  }
+  if (!found) return undefined
+  return {
+    partitionSourcePath: path.resolve(libraryDirectory, '../../host/modules/audio/sanotts-jp/partitions.csv'),
+    manifestOverrides,
+  }
+}
+
+/**
  * Writes the M5StackChan CoreS3 sdkconfig overlay used by normal firmware builds.
  * @param {{moddableDirectory?: string, outputDirectory?: string, sourceDirectory?: string, partitionSourcePath?: string}} options - Generation inputs.
  * @returns {{directory: string, filePath: string, partitionFilePath: string, version: string, moddableVersion: string}} Generated configuration details.
@@ -152,13 +173,13 @@ export function prepareCoreS3VersionSdkconfig({
     'partitions.csv',
   ),
 } = {}) {
-  let sanotts = false
+  const sanottsProfile = manifestPath ? readSanottsProfile(manifestPath, 'm5stackchan_cores3') : undefined
+  const sanotts = Boolean(sanottsProfile)
   let wakewordUi = false
   const overrides = new Set()
   if (manifestPath) {
     const app = path.resolve(libraryDirectory, '../../host/app')
     for (const { filename, manifest, platform } of localManifests(manifestPath, 'm5stackchan_cores3')) {
-      sanotts ||= filename === path.join(app, 'manifest_sanotts_profile.json')
       wakewordUi ||= filename === path.join(app, 'manifest_m5stackchan_cores3_wakeword_ui.json')
       memoryPerformance ||= filename === path.join(app, 'manifest_openai_live.json')
       for (const key of Object.keys({ ...manifest.esp32Config, ...platform?.esp32Config })) overrides.add(key)
@@ -174,9 +195,7 @@ export function prepareCoreS3VersionSdkconfig({
     moddableDirectory,
     outputDirectory,
     sourceDirectory,
-    partitionSourcePath: sanotts
-      ? path.resolve(libraryDirectory, '../../host/modules/audio/sanotts-jp/partitions.csv')
-      : partitionSourcePath,
+    partitionSourcePath: sanottsProfile?.partitionSourcePath ?? partitionSourcePath,
     realtime,
     memoryPerformance,
     manifestOverrides: sanotts || wakewordUi ? overrides : undefined,

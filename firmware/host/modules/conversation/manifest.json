@@ -71,6 +71,13 @@
         "StackChanChatAudioIO": "./chat-audioio/worker-stack"
       }
     },
+    "esp32/takao_cores3_sg90": {
+      "include": ["$(MODULES)/network/services/chatAudioIO/manifest.json"],
+      "modules": {
+        "~": "./StackChanChatAudioIO",
+        "StackChanChatAudioIO": "./chat-audioio/worker-stack"
+      }
+    },
     "mac": {
       "include": ["$(MODULES)/network/services/chatAudioIO/manifest.json"],
       "modules": {

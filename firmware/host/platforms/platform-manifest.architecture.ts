@@ -113,6 +113,49 @@ describe('Stack-chan platform manifest', () => {
     }
   })
 
+  test('Takao CoreS3 locks the PWM driver to the two signals of one Grove port', () => {
+    const manifest = readJson('host/platforms/takao_cores3_sg90/manifest.json')
+    const driver = manifest.config?.driver
+
+    assert.equal(driver?.type, 'pwm')
+    assert.equal(driver?.typeLocked, true)
+    assert.equal(typeof driver?.pwmPan, 'number')
+    assert.equal(typeof driver?.pwmTilt, 'number')
+    assert.notEqual(driver.pwmPan, driver.pwmTilt, 'pan and tilt need separate PWM pins')
+  })
+
+  test('Takao CoreS3 replaces the CoreS3 setup so Grove 5 V is never driven at boot', () => {
+    const manifest = readJson('host/platforms/takao_cores3_sg90/manifest.json')
+
+    // The inherited CoreS3 setup enables BUS_OUT_EN in its first expander write,
+    // which cuts the Takao_Base supply on Grove; a later setup module is too late.
+    assert.equal(
+      manifest.modules?.['setup/target'],
+      './setup-target',
+      'Takao CoreS3 must select its own setup/target instead of the inherited one',
+    )
+  })
+
+  test('platforms with the queued PCM output share its DMA block size and audio driver', () => {
+    // cores3-pcm-output tracks playback in DMA blocks, so a different native size breaks its position and drain.
+    const driver = readFileSync('host/modules/voice/cores3-pcm-output.ts', 'utf8')
+    const blockBytes = driver.match(/dmaBlockBytes = (\d+)/)?.[1]
+    assert.ok(blockBytes)
+    const voice = readJson('host/modules/voice/manifest.json').platforms
+    const audio = readJson('host/modules/audio/manifest.json').platforms
+    const users = Object.keys(voice).filter((name) => voice[name].modules?.['stackchan/voice/cores3-pcm-output'])
+    assert.ok(users.length > 0)
+    for (const name of users) {
+      const flags = readJson(`host/platforms/${name.split('/')[1]}/manifest.json`).build?.C_FLAGS_SUBPLATFORM ?? ''
+      assert.ok(flags.split(' ').includes(`-DI2S_DMA_BUFFER_MAX_SIZE=${blockBytes}`), name)
+      assert.ok(voice[name].modules['stackchan/voice/pcm-magnitude'], name)
+      assert.ok(
+        audio[name].include?.some((path: string) => path.endsWith('/embedded/io/audio/out/manifest.json')),
+        name,
+      )
+    }
+  })
+
   test('M5StackChan extends CoreS3 setup through a distinct setup module', () => {
     const manifest = readJson('host/platforms/m5stackchan_cores3/manifest.json')
 

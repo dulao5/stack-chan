@@ -73,8 +73,10 @@ The default target is M5StackChan CoreS3. Select other supported hardware throug
 
 - `npm run build:stackchan_rt`
 - `npm run build:takao_core2_sg90`
+- `npm run build:takao_cores3_sg90`
 - `npm run flash:stackchan_rt`
 - `npm run flash:takao_core2_sg90`
+- `npm run flash:takao_cores3_sg90`
 
 Do not use `--target` or `npm_config_target`; the firmware command wrapper rejects generic target overrides so that the matching platform and application manifest are selected together.
 

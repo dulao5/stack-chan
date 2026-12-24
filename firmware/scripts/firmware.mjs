@@ -15,7 +15,12 @@ import { aliases, devices, resolveDevice } from './lib/devices.mjs'
 import { validateFirmwareBundleTarget } from './lib/firmware-bundle.mjs'
 import { prepareCoreS3IdfDependencies } from './lib/idf-dependencies.mjs'
 import { installModArchive, resolveModArchivePath } from './lib/mod-flash.mjs'
-import { prepareCoreS3VersionSdkconfig, prepareVersionSdkconfig, readModdableVersion } from './lib/moddable-version.mjs'
+import {
+  prepareCoreS3VersionSdkconfig,
+  prepareVersionSdkconfig,
+  readModdableVersion,
+  readSanottsProfile,
+} from './lib/moddable-version.mjs'
 import { manifestUsesWebRtc, prepareWebRtcSolution } from './lib/webrtc-solution.mjs'
 
 const command = process.argv[2]
@@ -93,7 +98,7 @@ if (
 
 if (
   !dryRun &&
-  ['m5stackchan_cores3', 'stackchan_rt'].includes(deviceName) &&
+  ['m5stackchan_cores3', 'stackchan_rt', 'takao_cores3_sg90'].includes(deviceName) &&
   command !== 'mod' &&
   command !== 'mod:build'
 ) {
@@ -130,8 +135,9 @@ if (!dryRun && device.sdkconfigTarget && ['build', 'flash', 'deploy', 'debug'].i
   try {
     const moddableDirectory = process.env.MODDABLE
     if (!moddableDirectory) throw new Error('MODDABLE environment variable is required')
+    const sanottsProfile = readSanottsProfile(manifest, deviceName)
     const versionSdkconfig = prepareVersionSdkconfig({
-      platformName: deviceName,
+      platformName: sanottsProfile ? `${deviceName}_sanotts` : deviceName,
       moddableDirectory,
       sourceDirectory: path.join(moddableDirectory, 'build/devices/esp32/targets', device.sdkconfigTarget, 'sdkconfig'),
       partitionSourcePath: path.join(
@@ -140,6 +146,7 @@ if (!dryRun && device.sdkconfigTarget && ['build', 'flash', 'deploy', 'debug'].i
         device.sdkconfigTarget,
         'sdkconfig/partitions.csv',
       ),
+      ...sanottsProfile,
     })
     expectedDescriptorVersion = versionSdkconfig.version
     // The included board manifest overrides SDKCONFIGPATH from the environment.
@@ -414,10 +421,12 @@ Devices:
   m5stackchan_cores3  M5StackChan CoreS3 (default)
   stackchan_rt        Stack-chan RT CoreS3
   takao_core2_sg90    Stack-chan Takao Core2 + SG90
+  takao_cores3_sg90   Stack-chan Takao CoreS3 + SG90
 
 Examples:
   npm run flash:stackchan_rt
   npm run build:takao_core2_sg90
+  npm run flash:takao_cores3_sg90
   npm run build:m5stackchan_cores3 -- --mode=debug
   npm run build:m5stackchan_cores3 -- --mode=instrument
   npm run debug:xsdb -- --port /dev/ttyACM1

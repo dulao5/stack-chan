@@ -30,6 +30,16 @@
         "stackchan/voice/available-conversations": "./available-conversations"
       }
     },
+    "esp32/takao_cores3_sg90": {
+      "include": ["../../../vendor/stackchan-voice/manifest.json"],
+      "modules": {
+        "stackchan/voice": "./index",
+        "stackchan/voice/available-conversations": "./available-conversations",
+        "stackchan/voice/cores3-pcm-output": "./cores3-pcm-output",
+        "stackchan/voice/pcm-magnitude": "./pcm-magnitude",
+        "stackchan/voice/stackchan-voice": "./stackchan-voice"
+      }
+    },
     "esp32/m5stackchan_cores3": {
       "include": ["../../../vendor/stackchan-voice/manifest.json"],
       "modules": {

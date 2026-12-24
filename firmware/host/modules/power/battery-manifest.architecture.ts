@@ -26,6 +26,7 @@ test('battery status module covers every supported M5 PMIC target', () => {
     'esp32/m5stack_cores3': './platforms/axp2101-battery-status',
     'esp32/m5stackchan_cores3': './platforms/axp2101-battery-status',
     'esp32/stackchan_rt': './platforms/axp2101-battery-status',
+    'esp32/takao_cores3_sg90': './platforms/axp2101-battery-status',
   })
 
   assert.ok(
@@ -33,7 +34,12 @@ test('battery status module covers every supported M5 PMIC target', () => {
     'esp32/m5stack should include the SMBus dependency used by its IP5306 battery reader',
   )
 
-  for (const platform of ['esp32/m5stack_cores3', 'esp32/m5stackchan_cores3', 'esp32/stackchan_rt']) {
+  for (const platform of [
+    'esp32/m5stack_cores3',
+    'esp32/m5stackchan_cores3',
+    'esp32/stackchan_rt',
+    'esp32/takao_cores3_sg90',
+  ]) {
     assert.equal(
       manifest.platforms[platform].modules?.['axp2101-power-capture'],
       './platforms/axp2101-power-capture',

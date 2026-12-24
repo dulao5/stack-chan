@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { isXsVersionCompatible } from './xs-compatibility.mjs'
+import { isXsVersionCompatible, xsArchiveVersionRangeForFirmware } from './xs-compatibility.mjs'
 import { inspectDeploymentCompatibility } from './capabilities.mjs'
 
 test('XS compatibility includes both endpoints and ignores patch', () => {
@@ -66,4 +66,9 @@ test('deployment keeps SDK9.5 and SDK10 archive ranges separate', () => {
       xsVersion: [17, minor, 2], requireArchive: true,
     }).compatible, true)
   }
+})
+
+test('SDK 10.5 firmware accepts the archives its XS runtime can map', () => {
+  const range = xsArchiveVersionRangeForFirmware('10.5.0+stackchan.9')
+  assert.deepEqual([6, 7, 8, 9, 10].filter((minor) => isXsVersionCompatible([17, minor, 0], range)), [7, 8, 9])
 })

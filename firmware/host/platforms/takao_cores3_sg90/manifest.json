@@ -1,0 +1,36 @@
+{
+  "build": {
+    "SUBPLATFORM": "takao_cores3_sg90",
+    "C_FLAGS_SUBPLATFORM": "-DI2S_DMA_BUFFER_MAX_SIZE=2048"
+  },
+  "include": ["$(BUILD)/devices/esp32/targets/m5stack_cores3/manifest.json"],
+  "modules": {
+    "pins/audioout-original": "$(MODULES)/pins/i2s/audioout",
+    "pins/audioout": "../core_s3_audioout",
+    "~": "$(BUILD)/devices/esp32/targets/m5stack_cores3/setup-target",
+    "setup/target": "./setup-target",
+    "sdk-board-provider": "$(BUILD)/devices/esp32/targets/m5stack_cores3/host/provider"
+  },
+  "config": {
+    "driver": {
+      "type": "pwm",
+      "typeLocked": true,
+      "pwmPan": 2,
+      "pwmTilt": 1
+    },
+    "touchIntervalMs": 50,
+    "virtualButton": false
+  },
+  "defines": {
+    "camera": {
+      "xclk": -1,
+      "xclk_freq_hz": 20000000,
+      "scl": -1,
+      "sda": -1,
+      "i2c_port": 1
+    },
+    "ft6206": {
+      "hz": 400000
+    }
+  }
+}

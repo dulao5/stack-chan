@@ -4,7 +4,15 @@ import type { LLM, ModelResponse, OutputItem, ResponseEvent, ResponseRequest } f
 
 export type { Body, ResponseConsumer, SendResponseRequest } from 'stackchan-ai-wire'
 
-export function prepareBody(request: ResponseRequest, model: string, provider: string, maxBytes: number): Body {
+export type ReasoningEffort = 'none' | 'low' | 'medium' | 'high'
+
+export function prepareBody(
+  request: ResponseRequest,
+  model: string,
+  provider: string,
+  maxBytes: number,
+  reasoningEffort?: ReasoningEffort,
+): Body {
   const input = request.input.map((item) => {
     if (item.type === 'provider_item') {
       if (item.provider !== provider) throw failure('unsupported_capability', 'incompatible provider item')
@@ -29,6 +37,7 @@ export function prepareBody(request: ResponseRequest, model: string, provider: s
       tools: request.tools,
       tool_choice: request.tool_choice,
       max_output_tokens: request.max_output_tokens ?? 1024,
+      reasoning: reasoningEffort && { effort: reasoningEffort },
       input,
     },
     maxBytes,
@@ -76,8 +85,9 @@ export function createResponsesLLM(options: {
   send: SendResponseRequest
   maxRequestBytes?: number
   maxEventBytes?: number
+  reasoningEffort?: ReasoningEffort
 }): LLM {
-  const { model, provider, send, maxRequestBytes = 512 * 1024, maxEventBytes = 32 * 1024 } = options
+  const { model, provider, send, maxRequestBytes = 512 * 1024, maxEventBytes = 32 * 1024, reasoningEffort } = options
   if (
     !model ||
     !Number.isSafeInteger(maxRequestBytes) ||
@@ -90,7 +100,7 @@ export function createResponsesLLM(options: {
     capabilities: { image: true, tools: true },
     async createResponse(request, scope) {
       checkScope(scope)
-      const body = prepareBody(request, model, provider, maxRequestBytes)
+      const body = prepareBody(request, model, provider, maxRequestBytes, reasoningEffort)
       let result: ModelResponse | undefined
       const phases = new Map<string, 'commentary' | 'final_answer'>()
       const receive = consumeSSE(maxEventBytes, scope, async (data) => {

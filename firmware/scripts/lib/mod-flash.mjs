@@ -128,7 +128,7 @@ export function installModArchive({
     const archiveRange = xsArchiveVersionRangeForFirmware(firmware.moddableVersion)
     if (!archiveRange) {
       throw new Error(
-        `Unsupported Moddable firmware version: ${firmware.moddableVersion}; supported SDKs: 9.5, 10.0 and 10.1`,
+        `Unsupported Moddable firmware version: ${firmware.moddableVersion}; supported SDKs: 9.5, 10.0, 10.1 and 10.5`,
       )
     }
     if (!isXsVersionCompatible(archiveVersion, archiveRange)) {

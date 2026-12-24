@@ -1,7 +1,11 @@
 {
   "platforms": {
     "esp32/m5stack": {
-      "dependency": [{ "idf": "esp_driver_dac" }],
+      "dependency": [
+        {
+          "idf": "esp_driver_dac"
+        }
+      ],
       "resources": {
         "~": "$(MODDABLE)/examples/assets/sounds/bflatmajor"
       },
@@ -137,6 +141,25 @@
       }
     },
     "esp32/stackchan_rt": {
+      "creation": {
+        "static": 0,
+        "chunk": {
+          "initial": 262144,
+          "incremental": 0
+        },
+        "heap": {
+          "initial": 4608,
+          "incremental": 1280
+        },
+        "stack": 768,
+        "nativeStack": 15360,
+        "keys": {
+          "initial": 32,
+          "incremental": 32
+        }
+      }
+    },
+    "esp32/takao_cores3_sg90": {
       "creation": {
         "static": 0,
         "chunk": {

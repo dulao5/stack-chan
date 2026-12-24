@@ -6,7 +6,8 @@ const SDK_9_5_ARCHIVE_VERSION_RANGE = Object.freeze([17, 7, 17, 8])
 export function xsArchiveVersionRangeForFirmware(firmwareVersion) {
   if (typeof firmwareVersion !== 'string') return null
   if (firmwareVersion.startsWith('9.5.')) return SDK_9_5_ARCHIVE_VERSION_RANGE
-  if (firmwareVersion.startsWith('10.0.') || firmwareVersion.startsWith('10.1.')) return XS_ARCHIVE_VERSION_RANGE
+  // SDK 10.5 xsCommon.h still defines XS 17.9 with 17.7 as the oldest compatible MOD archive.
+  if (['10.0.', '10.1.', '10.5.'].some((prefix) => firmwareVersion.startsWith(prefix))) return XS_ARCHIVE_VERSION_RANGE
   return null
 }
 

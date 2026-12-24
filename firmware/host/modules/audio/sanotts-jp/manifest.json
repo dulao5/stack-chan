@@ -10,6 +10,18 @@
         "stackchan/voice/synthesis": "../../voice/synthesis",
         "speech-playback-sanotts": "../../voice/sanotts-playback"
       }
+    },
+    "esp32/takao_cores3_sg90": {
+      "include": [
+        "../../../../vendor/sanotts-jp/manifest.json",
+        "../../voice/sanotts-reading/manifest.json"
+      ],
+      "modules": {
+        "stackchan/voice/play-speech": "../../voice/play-speech",
+        "stackchan/voice/sanotts": "../../voice/sanotts",
+        "stackchan/voice/synthesis": "../../voice/synthesis",
+        "speech-playback-sanotts": "../../voice/sanotts-playback"
+      }
     }
   }
 }

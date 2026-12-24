@@ -1,0 +1,7 @@
+{
+  "include": [
+    "./manifest_takao_cores3_sg90.json",
+    "../modules/audio/sanotts-jp/manifest.json",
+    "./manifest_sanotts_profile.json"
+  ]
+}

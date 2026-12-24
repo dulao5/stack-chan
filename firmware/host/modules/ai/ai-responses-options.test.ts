@@ -26,3 +26,11 @@ test('stateless Responses requests omit optional reasoning-only fields and repla
     assert.deepEqual(wire.input, [reasoning])
   }
 })
+
+test('a reasoning effort is sent only when it is configured', () => {
+  const request = { input: [] }
+  const wire = (...args: Parameters<typeof prepareBody>) =>
+    JSON.parse(Buffer.concat([...prepareBody(...args).read()]).toString())
+  assert.equal('reasoning' in wire(request, 'gpt-6-luna', 'openai', 4096), false)
+  assert.deepEqual(wire(request, 'gpt-6-luna', 'openai', 4096, 'none').reasoning, { effort: 'none' })
+})

@@ -1,0 +1,13 @@
+{
+  "include": ["./manifest.json"],
+  "config": {
+    "enablePowerButton": false
+  },
+  "platforms": {
+    "esp32/takao_cores3_sg90": {
+      "creation": {
+        "nativeStack": 24576
+      }
+    }
+  }
+}

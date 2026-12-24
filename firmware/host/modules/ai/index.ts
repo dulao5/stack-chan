@@ -1,7 +1,7 @@
 import { createChatLLM } from 'stackchan-ai-chat'
 import { createAgent, createToolSet, createVision } from 'stackchan-ai-core'
 import { createResponseTransport } from 'stackchan-ai-http'
-import { createResponsesLLM } from 'stackchan-ai-responses'
+import { createResponsesLLM, type ReasoningEffort } from 'stackchan-ai-responses'
 import type { Agent as AgentType, LLM, ToolSet as ToolSetType, Vision as VisionType } from '../voice/contracts.js'
 
 export type { Tool } from 'stackchan-ai-core'
@@ -38,7 +38,8 @@ export const OpenAIResponsesLLM = {
     maxPendingBytes = 16384,
     maxRequestBytes,
     maxEventBytes,
-  }: OpenAIResponsesOptions): LLM {
+    reasoningEffort,
+  }: OpenAIResponsesOptions & { reasoningEffort?: ReasoningEffort }): LLM {
     if (
       !Number.isSafeInteger(timeoutMs) ||
       timeoutMs <= 0 ||
@@ -51,6 +52,7 @@ export const OpenAIResponsesLLM = {
       provider: endpoint + '#' + model,
       maxRequestBytes,
       maxEventBytes,
+      reasoningEffort,
       send: createResponseTransport(endpoint, apiKey, timeoutMs, maxPendingBytes),
     })
   },

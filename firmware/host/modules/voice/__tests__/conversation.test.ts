@@ -1010,6 +1010,44 @@ test('device lease bounds pending audio, retains queued samples and fences stale
   await tiny.close()
 })
 
+test('capture continues after the microphone driver overruns', async () => {
+  const { createAudioRuntime } = await import('../pcm-device.js')
+  const { resetModules } = await import('../../testing/fakes/modules.js')
+  let readable: ((bytes: number) => void) | undefined
+  let overrun = false
+  class Input {
+    channels = 1
+    sampleRate = 16000
+    constructor(options: { onReadable(this: Input, bytes: number): void }) {
+      readable = (bytes) => options.onReadable.call(this, bytes)
+    }
+    read(into: Uint8Array) {
+      if (overrun) throw new Error('invalid size')
+      into.fill(7)
+      return into.length
+    }
+    start() {}
+    close() {}
+  }
+  resetModules({ 'audio-in': Input, 'pins/audioout': class {} })
+  const runtime = createAudioRuntime({ acquireExclusive: () => () => {} })
+  const levels: number[] = []
+  const lease = await runtime.acquire(
+    runtime.microphone,
+    runtime.speaker,
+    { input: [mono(16000)], output: [mono(24000)], duplex: 'half' },
+    { ...createVoiceScope(), budget, onLevel: ({ value }) => levels.push(value) },
+  )
+  assert.ok(readable)
+  overrun = true
+  readable(64)
+  assert.deepEqual(levels, [])
+  overrun = false
+  readable(64)
+  assert.equal(levels.length, 1)
+  await lease.close()
+})
+
 test('speaker-only lease uses the full budget, excludes capture and reports only rendered PCM', async () => {
   const { createAudioRuntime } = await import('../pcm-device.js')
   const { resetModules } = await import('../../testing/fakes/modules.js')

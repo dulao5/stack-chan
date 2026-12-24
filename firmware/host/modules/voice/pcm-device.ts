@@ -97,7 +97,13 @@ function createCapture(
           }
           const count = Math.min(remaining, chunkSize) & ~1
           const bytes = count === chunkSize ? slots[slot] : slots[slot].subarray(0, count)
-          if (!this.read(bytes)) break
+          try {
+            if (!this.read(bytes)) break
+          } catch {
+            // The driver's short buffer overran while the main VM was busy, so less audio is
+            // readable than was reported. Letting this escape would restart the robot.
+            break
+          }
           remaining -= count
           if (onLevel) onLevel({ direction: 'input', value: pcmLevel(bytes) })
           try {

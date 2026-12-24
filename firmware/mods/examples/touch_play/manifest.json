@@ -1,0 +1,25 @@
+{
+  "include": [
+    "$(MODDABLE)/examples/manifest_mod.json",
+    "../../../typings/mod/manifest-host-api.json"
+  ],
+  "modules": {
+    "*": "./mod",
+    "touch-play-logic": "./touch-play-logic",
+    "touch-play-ai-talk": "./ai-talk",
+    "touch-play-ai-provider": "./ai-provider",
+    "touch-play-voicevox": "./voicevox",
+    "touch-play-openai": "./openai",
+    "touch-play-loudness": "./loudness",
+    "touch-play-kana": "./kana",
+    "touch-play-sanotts": "./sanotts",
+    "touch-play-openai-voice": "./openai-voice",
+    "touch-play-player": "./player",
+    "touch-play-https": "./https",
+    "touch-play-jelly-face": "./jelly-face",
+    "touch-play-jelly-geometry": "./jelly-geometry"
+  },
+  "data": {
+    "*": "./apology"
+  }
+}

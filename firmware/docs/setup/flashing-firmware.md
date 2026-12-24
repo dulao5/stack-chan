@@ -147,20 +147,21 @@ Run `npm run clean` to remove all generated files under `firmware/dist/`.
 
 Stack-chan hardware variants ship their own **subplatform**, which already defines the servo driver type and bus pins. Use the board-specific npm scripts below instead of generic `--target=` commands; each one selects the subplatform (`-p esp32:./host/platforms/<board>`) and its matching app manifest automatically.
 
-| Task                    | M5StackChan CoreS3 | Stack-chan RT | Takao Core2 + SG90 |
-| ----------------------- | ------------------ | ------------- | ------------------ |
-| Build only              | `npm run build` or `npm run build:m5stackchan_cores3` | `npm run build:stackchan_rt` | `npm run build:takao_core2_sg90` |
-| Build and flash         | `npm run flash` or `npm run flash:m5stackchan_cores3` | `npm run flash:stackchan_rt` | `npm run flash:takao_core2_sg90` |
-| Run deploy task         | `npm run deploy` or `npm run deploy:m5stackchan_cores3` | `npm run deploy:stackchan_rt` | `npm run deploy:takao_core2_sg90` |
-| Debug (xsbug)           | `npm run debug` or `npm run debug:m5stackchan_cores3` | `npm run debug:stackchan_rt` | `npm run debug:takao_core2_sg90` |
-| Debug (xsdb)            | `npm run debug:xsdb` or `npm run debug:xsdb:m5stackchan_cores3` | `npm run debug:xsdb:stackchan_rt` | `npm run debug:xsdb:takao_core2_sg90` |
-| Install a MOD           | `npm run mod -- [mod manifest]` or `npm run mod:m5stackchan_cores3 -- [mod manifest]` | `npm run mod:stackchan_rt -- [mod manifest]` | `npm run mod:takao_core2_sg90 -- [mod manifest]` |
+| Task                    | M5StackChan CoreS3 | Stack-chan RT | Takao Core2 + SG90 | Takao CoreS3 + SG90 |
+| ----------------------- | ------------------ | ------------- | ------------------ | ------------------- |
+| Build only              | `npm run build` or `npm run build:m5stackchan_cores3` | `npm run build:stackchan_rt` | `npm run build:takao_core2_sg90` | `npm run build:takao_cores3_sg90` |
+| Build and flash         | `npm run flash` or `npm run flash:m5stackchan_cores3` | `npm run flash:stackchan_rt` | `npm run flash:takao_core2_sg90` | `npm run flash:takao_cores3_sg90` |
+| Run deploy task         | `npm run deploy` or `npm run deploy:m5stackchan_cores3` | `npm run deploy:stackchan_rt` | `npm run deploy:takao_core2_sg90` | `npm run deploy:takao_cores3_sg90` |
+| Debug (xsbug)           | `npm run debug` or `npm run debug:m5stackchan_cores3` | `npm run debug:stackchan_rt` | `npm run debug:takao_core2_sg90` | `npm run debug:takao_cores3_sg90` |
+| Debug (xsdb)            | `npm run debug:xsdb` or `npm run debug:xsdb:m5stackchan_cores3` | `npm run debug:xsdb:stackchan_rt` | `npm run debug:xsdb:takao_core2_sg90` | `npm run debug:xsdb:takao_cores3_sg90` |
+| Install a MOD           | `npm run mod -- [mod manifest]` or `npm run mod:m5stackchan_cores3 -- [mod manifest]` | `npm run mod:stackchan_rt -- [mod manifest]` | `npm run mod:takao_core2_sg90 -- [mod manifest]` | `npm run mod:takao_cores3_sg90 -- [mod manifest]` |
 
 The board-specific driver type and servo bus pins live in each subplatform manifest:
 
 - M5StackChan CoreS3: [`host/platforms/m5stackchan_cores3/manifest.json`](../../host/platforms/m5stackchan_cores3/manifest.json) — `m5stackchan` driver, serial TX6 / RX7.
 - Stack-chan RT: [`host/platforms/stackchan_rt/manifest.json`](../../host/platforms/stackchan_rt/manifest.json) — `dynamixel` driver, serial TX7 / RX6.
 - Takao Core2 + SG90: [`host/platforms/takao_core2_sg90/manifest.json`](../../host/platforms/takao_core2_sg90/manifest.json) — `pwm` driver, pan PWM19 / tilt PWM27.
+- Takao CoreS3 + SG90: [`host/platforms/takao_cores3_sg90/manifest.json`](../../host/platforms/takao_cores3_sg90/manifest.json) — `pwm` driver, pan G2 / tilt G1 (Grove Port A to Stack-chan_Takao_Base). The host task has a 24 KiB native stack because starting AI talk in `touch_play` was measured to use 15.4 KiB. At startup it turns off the CoreS3 Grove 5V output so Takao_Base can power the board and servos through its own USB-C port.
 
 The `m5stackchan` driver adds M5StackChan-specific zero positions, motion limits, and PY32 servo-power control on top of the SCServo protocol. For safety, M5StackChan CoreS3 firmware locks the driver type to `m5stackchan`, while Stack-chan RT firmware locks it to `dynamixel`. Both ignore a different stored `driver.type`.
 

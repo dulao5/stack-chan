@@ -44,6 +44,13 @@
         "battery-status": "./platforms/axp2101-battery-status"
       },
       "preload": ["axp2101-power-capture"]
+    },
+    "esp32/takao_cores3_sg90": {
+      "modules": {
+        "axp2101-power-capture": "./platforms/axp2101-power-capture",
+        "battery-status": "./platforms/axp2101-battery-status"
+      },
+      "preload": ["axp2101-power-capture"]
     }
   },
   "typescript": {

@@ -188,6 +188,25 @@
           "sampleRate": 24000
         }
       }
+    },
+    "esp32/takao_cores3_sg90": {
+      "include": ["$(MODDABLE)/modules/embedded/io/audio/out/manifest.json"],
+      "modules": {
+        "*": "$(MODDABLE)/modules/embedded/common/builtinCommon",
+        "embedded:io/audio/in": "$(MODDABLE)/modules/embedded/io/audio/in/esp32/audioin"
+      },
+      "dependency": [
+        {
+          "idf": "esp_driver_i2s"
+        }
+      ],
+      "defines": {
+        "audioOut": {
+          "bitsPerSample": 16,
+          "numChannels": 1,
+          "sampleRate": 24000
+        }
+      }
     }
   },
   "typescript": {

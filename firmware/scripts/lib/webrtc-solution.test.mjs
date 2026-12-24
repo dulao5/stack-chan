@@ -11,7 +11,7 @@ const firmware = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 test('standard host manifests include WebRTC for both CoreS3 boards and leave other boards unchanged', () => {
   for (const platform of ['m5stack_cores3', 'm5stackchan_cores3'])
     assert.equal(manifestUsesWebRtc(path.join(firmware, 'host/app/manifest.json'), platform), true, platform)
-  for (const platform of ['m5stack', 'm5stack_core2', 'stackchan_rt', 'takao_core2_sg90', 'wasm'])
+  for (const platform of ['m5stack', 'm5stack_core2', 'stackchan_rt', 'takao_core2_sg90', 'takao_cores3_sg90', 'wasm'])
     assert.equal(manifestUsesWebRtc(path.join(firmware, 'host/app/manifest.json'), platform), false, platform)
 })
 

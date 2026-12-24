@@ -28,6 +28,12 @@
         "camera": "./device/camera"
       }
     },
+    "esp32/takao_cores3_sg90": {
+      "include": ["./manifest_device.json"],
+      "modules": {
+        "camera": "./device/camera"
+      }
+    },
     "esp32/m5atom_s3r_cam": {
       "include": ["./manifest_device.json"],
       "modules": {

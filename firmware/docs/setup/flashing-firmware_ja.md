@@ -155,20 +155,21 @@ debugまたはinstrumentモードが必要な場合は、`--mode=debug` また�
 
 Stack-chan の各ハードウェア構成は、サーボの driver 種別とバスのピンをあらかじめ定義した**サブプラットフォーム**を同梱しています。汎用 `--target=` コマンドではなく、次の npm スクリプトを使ってください。サブプラットフォーム（`-p esp32:./host/platforms/<board>`）と対応するアプリ manifest が自動的に選択されます。
 
-| 用途                      | M5StackChan CoreS3 | Stack-chan RT | タカオ版 Core2 + SG90 |
-| ------------------------- | ------------------ | ------------- | --------------------- |
-| ビルドのみ                | `npm run build` または `npm run build:m5stackchan_cores3` | `npm run build:stackchan_rt` | `npm run build:takao_core2_sg90` |
-| ビルドから書き込みまで    | `npm run flash` または `npm run flash:m5stackchan_cores3` | `npm run flash:stackchan_rt` | `npm run flash:takao_core2_sg90` |
-| deploy task を実行        | `npm run deploy` または `npm run deploy:m5stackchan_cores3` | `npm run deploy:stackchan_rt` | `npm run deploy:takao_core2_sg90` |
-| デバッグ（xsbug）         | `npm run debug` または `npm run debug:m5stackchan_cores3` | `npm run debug:stackchan_rt` | `npm run debug:takao_core2_sg90` |
-| デバッグ（xsdb）          | `npm run debug:xsdb` または `npm run debug:xsdb:m5stackchan_cores3` | `npm run debug:xsdb:stackchan_rt` | `npm run debug:xsdb:takao_core2_sg90` |
-| MOD の書き込み            | `npm run mod -- [modのパス]` または `npm run mod:m5stackchan_cores3 -- [modのパス]` | `npm run mod:stackchan_rt -- [modのパス]` | `npm run mod:takao_core2_sg90 -- [modのパス]` |
+| 用途                      | M5StackChan CoreS3 | Stack-chan RT | タカオ版 Core2 + SG90 | タカオ版 CoreS3 + SG90 |
+| ------------------------- | ------------------ | ------------- | --------------------- | ---------------------- |
+| ビルドのみ                | `npm run build` または `npm run build:m5stackchan_cores3` | `npm run build:stackchan_rt` | `npm run build:takao_core2_sg90` | `npm run build:takao_cores3_sg90` |
+| ビルドから書き込みまで    | `npm run flash` または `npm run flash:m5stackchan_cores3` | `npm run flash:stackchan_rt` | `npm run flash:takao_core2_sg90` | `npm run flash:takao_cores3_sg90` |
+| deploy task を実行        | `npm run deploy` または `npm run deploy:m5stackchan_cores3` | `npm run deploy:stackchan_rt` | `npm run deploy:takao_core2_sg90` | `npm run deploy:takao_cores3_sg90` |
+| デバッグ（xsbug）         | `npm run debug` または `npm run debug:m5stackchan_cores3` | `npm run debug:stackchan_rt` | `npm run debug:takao_core2_sg90` | `npm run debug:takao_cores3_sg90` |
+| デバッグ（xsdb）          | `npm run debug:xsdb` または `npm run debug:xsdb:m5stackchan_cores3` | `npm run debug:xsdb:stackchan_rt` | `npm run debug:xsdb:takao_core2_sg90` | `npm run debug:xsdb:takao_cores3_sg90` |
+| MOD の書き込み            | `npm run mod -- [modのパス]` または `npm run mod:m5stackchan_cores3 -- [modのパス]` | `npm run mod:stackchan_rt -- [modのパス]` | `npm run mod:takao_core2_sg90 -- [modのパス]` | `npm run mod:takao_cores3_sg90 -- [modのパス]` |
 
 ボード固有の driver 種別とサーボバスのピンは、各サブプラットフォームの manifest にまとまっています。
 
 - M5StackChan CoreS3: [`host/platforms/m5stackchan_cores3/manifest.json`](../../host/platforms/m5stackchan_cores3/manifest.json) — `m5stackchan` driver、シリアル TX6 / RX7。
 - Stack-chan RT: [`host/platforms/stackchan_rt/manifest.json`](../../host/platforms/stackchan_rt/manifest.json) — `dynamixel` driver、シリアル TX7 / RX6。
 - タカオ版 Core2 + SG90: [`host/platforms/takao_core2_sg90/manifest.json`](../../host/platforms/takao_core2_sg90/manifest.json) — `pwm` driver、pan PWM19 / tilt PWM27。
+- タカオ版 CoreS3 + SG90: [`host/platforms/takao_cores3_sg90/manifest.json`](../../host/platforms/takao_cores3_sg90/manifest.json) — `pwm` driver、pan G2 / tilt G1（Grove Port A から Stack-chan_Takao_Base へ接続）。起動時に CoreS3 の Grove 5V 出力をオフにし、Takao_Base の USB-C から本体とサーボへ給電できるようにします。
 
 `m5stackchan` driver は SCServo プロトコルに加えて、M5StackChan 専用のゼロ位置、可動域、PY32 サーボ電源制御を提供します。安全のため、M5StackChan CoreS3 用ファームウェアは driver 種別を `m5stackchan` に、Stack-chan RT 用ファームウェアは `dynamixel` に固定します。どちらも保存済みの異なる `driver.type` は無視します。
 

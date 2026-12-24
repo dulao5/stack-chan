@@ -642,6 +642,45 @@ function count(source, value) {
   return source.split(value).length - 1
 }
 
+test('Takao CoreS3 uses the sanoTTS partitions and memory settings only with its profile', {
+  skip: process.platform === 'win32',
+}, () => {
+  const fixture = createFirmwareWrapperFixture('takao_cores3_sg90')
+  try {
+    // Only the files prepared before the compiler starts matter here.
+    writeFileSync(path.join(fixture.fakeBin, 'mcconfig'), '#!/usr/bin/env node\n')
+    const profile = 'host/app/manifest_sanotts_profile.json'
+    const partitions = 'host/modules/audio/sanotts-jp/partitions.csv'
+    mkdirSync(path.dirname(path.join(fixture.firmware, partitions)), { recursive: true })
+    for (const file of [profile, partitions]) {
+      cpSync(path.join(firmwareDirectory, file), path.join(fixture.firmware, file))
+    }
+    const target = path.join(fixture.fakeModdable, 'build/devices/esp32/targets/m5stack_cores3/sdkconfig')
+    writeFileSync(path.join(target, 'sdkconfig.defaults'), 'CONFIG_SPIRAM=y\nCONFIG_SPIRAM_SPEED_40M=y\n')
+    const manifest = path.join(fixture.firmware, 'host/app/custom.json')
+    writeFileSync(manifest, JSON.stringify({ include: ['./manifest_sanotts_profile.json'] }))
+    const generated = (input, name) => {
+      const result = runFixture(fixture, 'deploy', input)
+      assert.equal(result.status, 0, result.stderr)
+      const directory = path.join(fixture.firmware, 'dist/generated/sdkconfig', name)
+      return {
+        sdkconfig: readFileSync(path.join(directory, 'sdkconfig.defaults'), 'utf8'),
+        partitions: readFileSync(path.join(directory, 'partitions.csv'), 'utf8'),
+      }
+    }
+    const standard = generated(fixture.normalManifest, 'takao_cores3_sg90')
+    const voice = generated(manifest, 'takao_cores3_sg90_sanotts')
+    assert.match(standard.sdkconfig, /^CONFIG_SPIRAM_SPEED_40M=y$/m)
+    // A setting left here would override the faster one from the profile.
+    assert.doesNotMatch(voice.sdkconfig, /^CONFIG_SPIRAM_SPEED_/m)
+    assert.match(voice.sdkconfig, /^CONFIG_SPIRAM=y$/m)
+    assert.equal(voice.partitions, readFileSync(path.join(firmwareDirectory, partitions), 'utf8'))
+    assert.notEqual(standard.partitions, voice.partitions)
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true })
+  }
+})
+
 test('both wrappers layer the sanoTTS profile over Stack-chan defaults', { skip: process.platform === 'win32' }, () => {
   const fixture = createFirmwareWrapperFixture()
   try {

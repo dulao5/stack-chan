@@ -161,11 +161,13 @@ export default class STT {
       const audio = buffer as ArrayBuffer & AudioBufferMetadata
       const filename = audio.filename ?? 'speak.wav'
       const boundary = `--------------------------${UUID().replaceAll('-', '').substring(0, 22)}`
+      // gpt-transcribe rejects the singular field that the older models use.
+      const languageField = this.model === 'gpt-transcribe' ? 'languages[]' : 'language'
       const header =
         `--${boundary}\r\n` +
         `Content-Disposition: form-data; name="model"\r\n\r\n${this.model}\r\n` +
         `--${boundary}\r\n` +
-        `Content-Disposition: form-data; name="language"\r\n\r\n${this.language}\r\n` +
+        `Content-Disposition: form-data; name="${languageField}"\r\n\r\n${this.language}\r\n` +
         `--${boundary}\r\n` +
         `Content-Disposition: form-data; name="file"; filename="${filename}"\r\n` +
         'Content-Type: application/octet-stream\r\n\r\n'

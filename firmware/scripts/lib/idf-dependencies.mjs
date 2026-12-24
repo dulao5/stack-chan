@@ -17,6 +17,10 @@ const dependenciesByPlatform = {
     ['espressif/esp32-camera', '^2.0.10'],
     ['espressif/esp_jpeg', '^1.3.1'],
   ],
+  takao_cores3_sg90: [
+    ['espressif/esp32-camera', '^2.0.10'],
+    ['espressif/esp_jpeg', '^1.3.1'],
+  ],
   m5stackchan_cores3: [
     ['espressif/esp_audio_codec', '~2.5.0'],
     ['espressif/esp32-camera', '^2.0.10'],

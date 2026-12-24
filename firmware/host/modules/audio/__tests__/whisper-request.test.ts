@@ -241,3 +241,23 @@ for (const termination of ['abort', 'timeout']) {
     assert.equal(nextClient.closed, 1)
   })
 }
+
+test('the language hint uses the field that the selected model accepts', async () => {
+  const fieldsFor = async (model?: string) => {
+    HTTP.clients = []
+    const result = new Whisper({ apiKey: 'test', model, language: 'ja' }).transcribe(Uint8Array.of(1, 2))
+    await turn()
+    const client = HTTP.clients[0]
+    const length = Number(client.requestOptions.headers.get('content-length'))
+    for (let count = 0; client.sent.length < length && count < 8; count++) client.grant(1400)
+    client.respond(200, { text: 'ok' })
+    await result
+    return [...new TextDecoder().decode(Uint8Array.from(client.sent)).matchAll(/name="([^"]+)"/g)].map(
+      ([, name]) => name,
+    )
+  }
+  const older = await fieldsFor()
+  assert.ok(older.includes('language') && !older.includes('languages[]'))
+  const current = await fieldsFor('gpt-transcribe')
+  assert.ok(current.includes('languages[]') && !current.includes('language'))
+})
