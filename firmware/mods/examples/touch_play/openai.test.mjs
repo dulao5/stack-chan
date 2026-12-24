@@ -10,11 +10,11 @@ const signal = () => new AbortController().signal
 const question = [{ role: 'user', text: 'こんにちは' }]
 
 /** `respond` may throw to simulate a dropped connection. */
-function harness(respond) {
+function harness(respond, instructions = () => 'be kind') {
   const state = { connections: 0, requests: [] }
   const openai = createOpenAI({
     apiKey: 'secret',
-    instructions: 'be kind',
+    instructions,
     connect() {
       state.connections += 1
       const connection = {
@@ -67,6 +67,20 @@ test('speech is returned as whole samples, and an error is reported instead of p
   )
   assert.deepEqual([...(await openai.synthesize('やあ', signal()))], [1, 2, 3, 4])
   await assert.rejects(openai.synthesize('やあ', signal()), /400 invalid_voice/)
+})
+
+test('each answer uses the instructions of that moment', async () => {
+  let minute = 0
+  const { state, openai } = harness(
+    () => reply,
+    () => `minute ${++minute}`,
+  )
+  await openai.answer(question, signal())
+  await openai.answer(question, signal())
+  assert.deepEqual(
+    state.requests.map(({ body }) => JSON.parse(decode(body)).instructions),
+    ['minute 1', 'minute 2'],
+  )
 })
 
 test('a connection dropped while idle is replaced once', async () => {

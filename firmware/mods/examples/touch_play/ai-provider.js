@@ -3,6 +3,7 @@ import Modules from 'modules'
 import { createPcmSink } from 'stackchan/voice/media'
 import Timer from 'timer'
 import { createTalk } from 'touch-play-ai-talk'
+import { describeJapanTime } from 'touch-play-clock'
 import { connect } from 'touch-play-https'
 import { toUtterances } from 'touch-play-kana'
 import { clearGain, raiseSpeech } from 'touch-play-loudness'
@@ -31,6 +32,15 @@ const KANA_INSTRUCTIONS = `
 ・のばす音は「ー」で書きます。例：ぼーる、けーき。
 ・助詞の「は」は「わ」、「へ」は「え」と、発音どおりに書きます。
 ・文節のあいだに空白を入れます。例：うさぎわ だいすきだよ。 いっしょに あそぼうね。`
+
+/** Tells the time of each question, because the model has no clock. */
+function tellTime() {
+  const time = describeJapanTime(Date.now())
+  if (!time) return '\n・今の日付と時刻はわかりません。きかれたら、わからないと言います。'
+  return `
+・今は日本時間で${time}です。日付、曜日、時刻をきかれたら、前の会話の時刻ではなく、これを使って答えます。
+・時刻は「午後三時五分」のように、午前か午後をつけて言います。きかれないときは、時刻の話をしません。`
+}
 
 // 24 kHz mono 16-bit PCM of 「ごめんね。あとで、もういちどきいてね。」 (VOICEVOX:ずんだもん)
 const APOLOGY = 'apology.pcm'
@@ -139,7 +149,7 @@ export function openTalk(context, config) {
   const speaksLocally = VOICE === 'robot' && Modules.has('sanotts-native')
   const openai = createOpenAI({
     apiKey,
-    instructions: speaksLocally ? INSTRUCTIONS + KANA_INSTRUCTIONS : INSTRUCTIONS,
+    instructions: () => INSTRUCTIONS + (speaksLocally ? KANA_INSTRUCTIONS : '') + tellTime(),
     connect,
     encode: (text) => new Uint8Array(ArrayBuffer.fromString(text)),
     decode: (bytes) => String.fromArrayBuffer(bytes.slice().buffer),

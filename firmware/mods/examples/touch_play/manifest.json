@@ -12,6 +12,7 @@
     "touch-play-openai": "./openai",
     "touch-play-loudness": "./loudness",
     "touch-play-kana": "./kana",
+    "touch-play-clock": "./clock",
     "touch-play-sanotts": "./sanotts",
     "touch-play-openai-voice": "./openai-voice",
     "touch-play-player": "./player",

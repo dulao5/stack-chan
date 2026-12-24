@@ -25,6 +25,7 @@
       "touch-play-openai": ["./mods/examples/touch_play/openai"],
       "touch-play-loudness": ["./mods/examples/touch_play/loudness"],
       "touch-play-kana": ["./mods/examples/touch_play/kana"],
+      "touch-play-clock": ["./mods/examples/touch_play/clock"],
       "touch-play-sanotts": ["./mods/examples/touch_play/sanotts"],
       "touch-play-openai-voice": ["./mods/examples/touch_play/openai-voice"],
       "touch-play-player": ["./mods/examples/touch_play/player"],

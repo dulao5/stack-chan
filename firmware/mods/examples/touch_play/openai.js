@@ -36,7 +36,7 @@ const field = (name, value) => `--${BOUNDARY}\r\nContent-Disposition: form-data;
  * Each new connection takes about two seconds on the robot.
  * @param {object} options - Dependencies.
  * @param {string} options.apiKey - OpenAI API key.
- * @param {string} options.instructions - Character of the robot.
+ * @param {() => string} options.instructions - Character of the robot, and what it knows at the time of each answer.
  * @param {(host: string) => any} options.connect - Opens a reusable HTTPS connection.
  * @param {(text: string) => Uint8Array} options.encode - UTF-8 encoder.
  * @param {(bytes: Uint8Array) => string} options.decode - UTF-8 decoder.
@@ -125,7 +125,7 @@ export function createOpenAI({ apiKey, instructions, connect, encode, decode }) 
         store: false,
         reasoning: { effort: 'none' },
         max_output_tokens: MAX_OUTPUT_TOKENS,
-        instructions,
+        instructions: instructions(),
         input: messages.map(({ role, text }) => ({ role, content: text })),
       }
       const response = await send('/v1/responses', 'application/json', encode(JSON.stringify(body)), signal)
