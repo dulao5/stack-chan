@@ -55,9 +55,8 @@ export default defineMod({
     let letGo = () => {}
     let released = Promise.resolve()
 
-    registerGames(ui.miniApps)
-
     const talk = openTalk(context, config)
+    registerGames(ui.miniApps, talk?.magic)
     log.info(`[touch-play] AI talk ${talk ? 'available' : 'not configured'}`)
     let notice
     let noticeTimer

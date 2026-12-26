@@ -28,6 +28,9 @@
     "touch-play-maze": "./maze",
     "touch-play-maze-logic": "./maze-logic",
     "touch-play-tilt": "./tilt",
+    "touch-play-magic-logic": "./magic-logic",
+    "touch-play-magic-panel": "./magic-panel",
+    "touch-play-magic-wish": "./magic-wish",
     "touch-play-draw": "./draw",
     "touch-play-draw-logic": "./draw-logic"
   },

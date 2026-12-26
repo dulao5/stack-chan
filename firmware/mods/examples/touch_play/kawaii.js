@@ -15,6 +15,7 @@ export const COLORS = {
   p: '#ff7fb0',
   y: '#ffb800',
   g: '#3aa856',
+  b: '#3a86ff',
   o: '#f58a1f',
   v: '#a259d9',
   k: INK,
@@ -198,8 +199,9 @@ export function createTunes(context, scope) {
  * @param {string} id - Unique id of the game.
  * @param {string} title - Name in the app list.
  * @param {Function} Behavior - Draws the game on a port that fills the screen.
+ * @param {object} [extra] - More data for the Behavior.
  */
-export function gameApp(id, title, Behavior) {
+export function gameApp(id, title, Behavior, extra) {
   return Object.freeze({
     id,
     title,
@@ -211,7 +213,9 @@ export function gameApp(id, title, Behavior) {
         right: 0,
         top: 0,
         bottom: 0,
-        contents: [new Port({ play }, { left: 0, right: 0, top: 0, bottom: 0, active: true, Behavior })],
+        contents: [
+          new Port({ ...extra, play, scope }, { left: 0, right: 0, top: 0, bottom: 0, active: true, Behavior }),
+        ],
       })
     },
   })

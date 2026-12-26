@@ -1,13 +1,17 @@
 import 'piu/MC'
+import Preference from 'preference'
 import { createCanvas } from 'touch-play-draw-logic'
 import { COLORS, gameApp, INK, PICTURES, paint, WHITE } from 'touch-play-kawaii'
+import { addMagic, loadMagic, saveMagic } from 'touch-play-magic-logic'
+import { drawPanel, PANEL, WAND } from 'touch-play-magic-panel'
+import { createWisher } from 'touch-play-magic-wish'
 
 const CELL = 4
 const COLUMNS = 70
 const ROWS = 39
 const PAPER_WIDTH = COLUMNS * CELL
 const PAPER_HEIGHT = ROWS * CELL
-const TOOL_HEIGHT = 39
+const TOOL_HEIGHT = 31
 const SWATCH_WIDTH = 40
 // One screen update holds only a few hundred rectangles, so a full picture is redrawn a few rows at a time.
 const MOST_RUNS = 150
@@ -15,6 +19,10 @@ const BAND_ROWS = 2
 const TICK_MS = 40
 // How long the trash button waits for the second touch.
 const SURE_TICKS = 60
+// How long the new picture, or the sorry face, stays unless touched.
+const PANEL_TICKS = { done: 100, failed: 45 }
+// A shorter touch on the wand is a tap: recording goes on until the voice stops or the next tap.
+const HOLD_MS = 700
 
 const GROUND = '#ffd9e8'
 const CHOSEN = '#6b2d47'
@@ -25,7 +33,7 @@ const RAINBOW = CRAYONS.length
 const INKS = [WHITE, ...CRAYONS, ...Object.values(COLORS)]
 const STAMP_INKS = Object.keys(COLORS)
 const stampInk = (letter) => (COLORS[letter] ? 1 + CRAYONS.length + STAMP_INKS.indexOf(letter) : 0)
-const TOOLS = ['pen', 'stamp', 'eraser', 'trash']
+const TOOLS = ['pen', 'stamp', 'magic', 'eraser', 'trash']
 // Pen radius in cells: thin and thick.
 const PENS = [1, 2.5]
 const ERASER = 3
@@ -43,13 +51,62 @@ class DrawBehavior extends Behavior {
     this.sure = 0
     this.bands = []
     this.last = undefined
+    this.magicPictures = loadMagic(Preference)
+    this.pictures = [...PICTURES, ...this.magicPictures]
+    this.panel = undefined
+    this.wandAt = undefined
+    this.port = undefined
+    this.wisher = createWisher({
+      magic: data.magic,
+      onStep: (step) => this.showPanel(step),
+      onPicture: (picture) => this.learn(picture),
+      onError: (error) => trace(`[touch-play] magic: ${error instanceof Error ? error.message : String(error)}\n`),
+    })
+    data.scope.own(() => this.wisher.close())
+  }
+  showPanel(step, picture) {
+    this.panel = { step, picture, ticks: 0 }
+    if (step === 'failed') this.play('miss')
+    this.invalidatePanel(this.port)
+    this.showTools(this.port)
+  }
+  closePanel(port) {
+    this.panel = undefined
+    this.showTools(port)
+    this.show(port, {
+      x: PANEL.x / CELL,
+      y: PANEL.y / CELL,
+      width: PANEL.width / CELL,
+      height: PANEL.height / CELL,
+    })
+  }
+  invalidatePanel(port) {
+    port.invalidate(PANEL.x, PANEL.y, PANEL.width, PANEL.height)
+  }
+  /** Puts the wished picture on the stamp button, ready to use. */
+  learn(picture) {
+    this.magicPictures = addMagic(this.magicPictures, picture)
+    saveMagic(Preference, this.magicPictures)
+    this.pictures = [...PICTURES, ...this.magicPictures]
+    this.picture = this.pictures.length - 1
+    this.tool = 'stamp'
+    trace('[touch-play] magic picture added\n')
+    this.showPanel('done', picture)
+    this.play('celebrate')
   }
   onDisplaying(port) {
+    this.port = port
     port.interval = TICK_MS
     port.start()
   }
   onTimeChanged(port) {
     if (this.sure && --this.sure === 0) this.showTools(port)
+    if (this.panel) {
+      this.panel.ticks += 1
+      if (this.panel.ticks >= PANEL_TICKS[this.panel.step]) return this.closePanel(port)
+      // One update at a time: together with a band, a large area of the paper would be redrawn again and again.
+      if (this.panel.ticks % 8 === 0) return this.invalidatePanel(port)
+    }
     const row = this.bands.shift()
     if (row !== undefined) port.invalidate(0, row * CELL, PAPER_WIDTH, BAND_ROWS * CELL)
   }
@@ -89,11 +146,20 @@ class DrawBehavior extends Behavior {
     const left = x - port.x
     const top = y - port.y
     this.last = undefined
+    // While a wish is made, a touch only closes what it shows, or gives up waiting.
+    const step = this.panel?.step
+    if (step === 'done' || step === 'failed') return this.closePanel(port)
+    if (step === 'thinking') {
+      this.wisher.cancel()
+      return this.closePanel(port)
+    }
+    // Preparing or listening: another tap says that the wish is complete.
+    if (step) return this.wisher.release()
     if (top >= PAPER_HEIGHT) return this.chooseColor(port, Math.floor(left / SWATCH_WIDTH))
     if (left >= PAPER_WIDTH) return this.chooseTool(port, TOOLS[Math.floor(top / TOOL_HEIGHT)])
     const cell = this.cellAt(left, top)
     if (this.tool === 'stamp') {
-      this.show(port, this.paper.stamp(cell.x, cell.y, PICTURES[this.picture], stampInk))
+      this.show(port, this.paper.stamp(cell.x, cell.y, this.pictures[this.picture], stampInk))
       this.play('first')
       return
     }
@@ -108,6 +174,11 @@ class DrawBehavior extends Behavior {
   }
   onTouchEnded() {
     this.last = undefined
+    if (this.wandAt !== undefined && Date.now() - this.wandAt >= HOLD_MS) this.wisher.release()
+    this.wandAt = undefined
+  }
+  onTouchCancelled() {
+    this.onTouchEnded()
   }
   chooseColor(port, color) {
     if (color < 0 || color > RAINBOW) return
@@ -121,6 +192,13 @@ class DrawBehavior extends Behavior {
   }
   chooseTool(port, tool) {
     if (!tool) return
+    if (tool === 'magic') {
+      // No sound here, because the speaker and the microphone cannot work together.
+      this.sure = 0
+      this.wandAt = Date.now()
+      this.wisher.start()
+      return
+    }
     if (tool === 'trash') {
       if (this.sure) {
         this.sure = 0
@@ -135,7 +213,7 @@ class DrawBehavior extends Behavior {
     } else {
       // Touching the chosen tool again changes its size or picture.
       if (tool === this.tool && tool === 'pen') this.pen = (this.pen + 1) % PENS.length
-      if (tool === this.tool && tool === 'stamp') this.picture = (this.picture + 1) % PICTURES.length
+      if (tool === this.tool && tool === 'stamp') this.picture = (this.picture + 1) % this.pictures.length
       this.tool = tool
       this.sure = 0
       this.play('first')
@@ -144,9 +222,23 @@ class DrawBehavior extends Behavior {
   }
   onDraw(port, x = 0, y = 0, width = port.width, height = port.height) {
     port.fillColor(GROUND, x, y, width, height)
-    if (x < PAPER_WIDTH && y < PAPER_HEIGHT) this.drawPaper(port, x, y, width, height)
+    if (x < PAPER_WIDTH && y < PAPER_HEIGHT && !this.hidden(x, y, width, height))
+      this.drawPaper(port, x, y, width, height)
     if (x + width > PAPER_WIDTH && y < PAPER_HEIGHT) this.drawTools(port)
     if (y + height > PAPER_HEIGHT) this.drawColors(port)
+    if (this.panel && x < PANEL.x + PANEL.width && x + width > PANEL.x && y < PANEL.y + PANEL.height) {
+      if (y + height > PANEL.y) drawPanel(port, this.panel)
+    }
+  }
+  /** The paper under the panel need not be drawn, which keeps its animation light. */
+  hidden(x, y, width, height) {
+    return (
+      this.panel &&
+      x >= PANEL.x &&
+      y >= PANEL.y &&
+      x + width <= PANEL.x + PANEL.width &&
+      y + height <= PANEL.y + PANEL.height
+    )
   }
   drawPaper(port, x, y, width, height) {
     const left = Math.floor(x / CELL)
@@ -167,7 +259,8 @@ class DrawBehavior extends Behavior {
     const size = port.width - PAPER_WIDTH - 4
     for (const [index, tool] of TOOLS.entries()) {
       const y = index * TOOL_HEIGHT + 2
-      const chosen = tool === this.tool || (tool === 'trash' && this.sure)
+      const chosen =
+        tool === this.tool || (tool === 'trash' && this.sure) || (tool === 'magic' && this.panel !== undefined)
       port.fillColor(chosen ? CHOSEN : WHITE, x, y, size, TOOL_HEIGHT - 3)
       port.fillColor(tool === 'trash' && this.sure ? '#ff2d55' : WHITE, x + 3, y + 3, size - 6, TOOL_HEIGHT - 9)
       if (tool === 'pen') {
@@ -175,15 +268,17 @@ class DrawBehavior extends Behavior {
         const crayon = this.color === RAINBOW ? CHOSEN : CRAYONS[this.color]
         port.fillColor(crayon, x + ((size - dot) >> 1), y + ((TOOL_HEIGHT - 3 - dot) >> 1), dot, dot)
       } else if (tool === 'stamp') {
-        paint(port, PICTURES[this.picture], x + 6, y + 6, 2)
+        paint(port, this.pictures[this.picture], x + 6, y + 2, 2)
+      } else if (tool === 'magic') {
+        paint(port, WAND, x + 6, y + 2, 2)
       } else if (tool === 'eraser') {
-        port.fillColor('#ff7fb0', x + 7, y + 10, 22, 10)
-        port.fillColor('#3a86ff', x + 7, y + 20, 22, 7)
+        port.fillColor('#ff7fb0', x + 7, y + 6, 22, 10)
+        port.fillColor('#3a86ff', x + 7, y + 16, 22, 7)
       } else {
         const color = this.sure ? WHITE : INK
-        port.fillColor(color, x + 9, y + 9, 18, 4)
-        port.fillColor(color, x + 14, y + 6, 8, 3)
-        port.fillColor(color, x + 11, y + 15, 14, 15)
+        port.fillColor(color, x + 9, y + 7, 18, 3)
+        port.fillColor(color, x + 14, y + 4, 8, 3)
+        port.fillColor(color, x + 11, y + 12, 14, 13)
       }
     }
   }
@@ -205,4 +300,5 @@ class DrawBehavior extends Behavior {
   }
 }
 
-export const drawApp = gameApp('touch-play.draw', 'おえかき ♪', DrawBehavior)
+/** @param {object} [magic] - Listening and drawing for the wand. Undefined without AI. */
+export const createDrawApp = (magic) => gameApp('touch-play.draw', 'おえかき ♪', DrawBehavior, { magic })

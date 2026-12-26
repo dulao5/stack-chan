@@ -6,6 +6,8 @@ const SPEECH_VOICE = 'marin'
 const SPEECH_STYLE =
   '小さな女の子のお友だちのロボットとして、明るくかわいい声で話してください。一音一音はっきり、少しゆっくり発音してください。'
 const MAX_OUTPUT_TOKENS = 300
+// Room for a structured answer and for the thinking before it.
+const MAX_FORMATTED_TOKENS = 2000
 const SAMPLE_RATE = 16000
 const WAV_HEADER_BYTES = 44
 const BOUNDARY = 'touch-play-speech-boundary'
@@ -133,6 +135,29 @@ export function createOpenAI({ apiKey, instructions, connect, encode, decode }) 
       const text = (message?.content ?? []).map((part) => part.text ?? part.refusal ?? '').join('')
       if (!text) throw new Error('OpenAI returned no answer')
       return text
+    },
+    /**
+     * Asks for an answer in a fixed JSON format, apart from any conversation.
+     * @param {object} task - What to ask.
+     * @param {string} task.instructions - How to answer.
+     * @param {string} task.input - What to answer.
+     * @param {object} task.format - JSON schema format of the Responses API.
+     * @param {string} [task.effort] - How long the model may think.
+     * @returns {Promise<string>} JSON text, or an empty string when the model did not answer.
+     */
+    async fill({ instructions: how, input, format, effort = 'none' }, signal) {
+      const body = {
+        model: ANSWER_MODEL,
+        store: false,
+        reasoning: { effort },
+        max_output_tokens: MAX_FORMATTED_TOKENS,
+        instructions: how,
+        input: [{ role: 'user', content: input }],
+        text: { format },
+      }
+      const response = await send('/v1/responses', 'application/json', encode(JSON.stringify(body)), signal)
+      const message = response.output?.find((item) => item.type === 'message')
+      return (message?.content ?? []).map((part) => part.text ?? '').join('')
     },
     /** Resolves to 24 kHz mono 16-bit PCM. */
     async synthesize(text, signal) {

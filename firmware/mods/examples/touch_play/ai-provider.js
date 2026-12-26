@@ -7,6 +7,7 @@ import { describeJapanTime } from 'touch-play-clock'
 import { connect } from 'touch-play-https'
 import { toUtterances } from 'touch-play-kana'
 import { clearGain, raiseSpeech } from 'touch-play-loudness'
+import { createEndpoint, PICTURE_FORMAT, PICTURE_INSTRUCTIONS, readPicture } from 'touch-play-magic-logic'
 import { createOpenAI } from 'touch-play-openai'
 import { createOpenAIVoice } from 'touch-play-openai-voice'
 import { createPlayer } from 'touch-play-player'
@@ -46,6 +47,10 @@ function tellTime() {
 // It is large, so only manifest_voicevox.json puts it in the archive.
 const APOLOGY = 'apology.pcm'
 
+// Thinking a little makes the pictures far easier to recognize, for a few seconds more.
+const PICTURE_EFFORT = 'low'
+const PICTURE_ATTEMPTS = 2
+
 /**
  * 'openai' is the clearest voice. 'robot' needs a host with the sanoTTS model, and works without a speech
  * service but is harder to understand. 'voicevox' uses a free service that is often slow.
@@ -78,7 +83,7 @@ function apologize() {
  * @param {(capacity: number) => any} createSpeech - Creates storage for the recording.
  */
 function createRecorder(context, pushToTalk, createSpeech) {
-  return async function record({ released, signal, onListening }) {
+  return async function record({ released, signal, onListening, untilQuiet = false }) {
     const speech = createSpeech(MAX_SPEECH_BYTES)
     let fail = (_error) => {}
     const failed = new Promise((_resolve, reject) => {
@@ -88,6 +93,11 @@ function createRecorder(context, pushToTalk, createSpeech) {
     let hear = () => {}
     const hearing = new Promise((resolve) => {
       hear = () => resolve(undefined)
+    })
+    const ended = untilQuiet ? createEndpoint() : undefined
+    let stopped = () => {}
+    const quiet = new Promise((resolve) => {
+      stopped = () => resolve(undefined)
     })
     const abort = () => fail(new Error('cancelled'))
     const prepared = context.conversation.CascadedConversation.create({
@@ -99,6 +109,7 @@ function createRecorder(context, pushToTalk, createSpeech) {
             return {
               input: createPcmSink(format, (samples) => {
                 speech.append(samples)
+                if (ended?.(samples)) stopped()
                 hear()
               }),
               async finish() {},
@@ -124,7 +135,7 @@ function createRecorder(context, pushToTalk, createSpeech) {
       if (!speech.length) throw new Error('microphone is silent')
       onListening()
       await Promise.race([failed, sleep(MIN_RECORD_MS)])
-      await Promise.race([failed, released, sleep(MAX_RECORD_MS - MIN_RECORD_MS)])
+      await Promise.race([failed, released, quiet, sleep(MAX_RECORD_MS - MIN_RECORD_MS)])
       pushToTalk.release()
     } finally {
       signal.removeEventListener('abort', abort)
@@ -184,8 +195,32 @@ export function openTalk(context, config) {
             now: () => Date.now(),
             warn: (message) => trace(`[touch-play] voice: ${message}\n`),
           })
+  const record = createRecorder(context, pushToTalk.value, openai.createSpeech)
+  /** Turns spoken words into a stamp picture for the drawing game. */
+  const magic = {
+    createScope: () => context.audio.createCancelScope(),
+    async hear(turn) {
+      const speech = await record({ ...turn, untilQuiet: true })
+      trace(`[touch-play] magic recorded ${speech?.length ?? 0} bytes\n`)
+      turn.onRecorded()
+      return speech ? (await openai.transcribe(speech, turn.signal)).trim() : ''
+    },
+    async draw(wish, signal) {
+      for (let attempt = 0; attempt < PICTURE_ATTEMPTS; attempt += 1) {
+        const task = {
+          instructions: PICTURE_INSTRUCTIONS,
+          input: wish,
+          format: PICTURE_FORMAT,
+          effort: PICTURE_EFFORT,
+        }
+        const picture = readPicture(await openai.fill(task, signal))
+        if (picture) return picture
+      }
+      throw new Error('OpenAI returned no picture')
+    },
+  }
   const talk = createTalk({
-    record: createRecorder(context, pushToTalk.value, openai.createSpeech),
+    record,
     transcribe: openai.transcribe,
     async answer(messages, signal) {
       const pending = openai.answer(messages, signal)
@@ -207,6 +242,7 @@ export function openTalk(context, config) {
   })
   return {
     ...talk,
+    magic,
     credit: VOICE === 'openai' ? OPENAI_CREDIT : speaksLocally ? SANO_CREDIT : VOICEVOX_CREDIT,
     /** Connects before the next question, because connecting takes about two seconds. */
     prepare: () => void openai.warm(),
