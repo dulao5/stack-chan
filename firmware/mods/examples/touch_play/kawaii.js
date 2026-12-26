@@ -10,7 +10,16 @@ export const WHITE = '#ffffff'
 export const CREAM = '#fff3a8'
 export const INK = '#6b2d47'
 
-const COLORS = { r: '#f0325a', p: '#ff7fb0', y: '#ffb800', g: '#3aa856', o: '#f58a1f', v: '#a259d9', k: INK, w: WHITE }
+export const COLORS = {
+  r: '#f0325a',
+  p: '#ff7fb0',
+  y: '#ffb800',
+  g: '#3aa856',
+  o: '#f58a1f',
+  v: '#a259d9',
+  k: INK,
+  w: WHITE,
+}
 
 // 12 x 12 pixel pictures: heart, star, flower, ribbon, strawberry, and cat.
 export const PICTURES = [

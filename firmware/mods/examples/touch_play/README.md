@@ -20,12 +20,11 @@ Touch the top edge of the screen, then the app list button, and pick a game. The
 | Game | How to play |
 | --- | --- |
 | えあわせ ♡ | Turn two cards to find the same picture. Six pairs; a happy face celebrates at the end |
-| かぞえよう ♪ | Count one to five pictures and touch the big number. Five right answers end the game |
-| なかまはずれ ☆ | Touch the one picture that differs from the other five |
+| おえかき ♪ | Draw with a finger in bright colors or a rainbow. Tools on the right: pen size, picture stamps, eraser, and clear (touch twice) |
 | めいろ ころころ ◎ | Hold the robot and tilt it to roll the ball to the strawberry. Five mazes; holes appear from the third. Touch to make the current angle level |
 
 Face touches, hold to talk, glancing, sleep, and motion reactions pause while the app list, a game, or a settings screen is open.
-A wrong answer can be tried again, so there is no game over.
+There is no game over in any game. A drawing is not saved when the game closes.
 
 This MOD replaces the default app behavior. Hold recording requires a microphone, and the motion reactions require an IMU.
 
