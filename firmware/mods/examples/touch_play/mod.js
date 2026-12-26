@@ -6,9 +6,11 @@ import Net from 'net'
 import { randomBetween, wait } from 'stackchan-util'
 import Timer from 'timer'
 import { openTalk } from 'touch-play-ai-provider'
+import { registerGames } from 'touch-play-games'
 import { applyJellyColors, createJellyFace } from 'touch-play-jelly-face'
 import { createDirector, createGestures } from 'touch-play-logic'
 import { clearGain, limitRecording } from 'touch-play-loudness'
+import { listenToTilt } from 'touch-play-tilt'
 
 const RECORD_MS = 2000
 const SLEEP_AFTER_SECONDS = 60
@@ -20,6 +22,8 @@ const AWAKE_BRIGHTNESS = 60
 const ASLEEP_BRIGHTNESS = 15
 // Touching this strip shows the status bar and its menu button instead of playing.
 const MENU_STRIP_HEIGHT = 44
+// How often to check whether the app list or a game covers the face.
+const WATCH_FACE_MS = 200
 
 const MOTION_REACTIONS = {
   shake: 'dizzy',
@@ -29,6 +33,8 @@ const MOTION_REACTIONS = {
   fallenLeft: 'fallen',
   fallenRight: 'fallen',
 }
+
+listenToTilt()
 
 export default defineMod({
   async setup(context, { config }) {
@@ -41,11 +47,15 @@ export default defineMod({
     }
     setAsleep(false)
     let centered = false
+    // The app list, a game, or another screen covers the face.
+    let away = false
     let quietSeconds = 0
     let nextGlance = 6
     let talkRetryAt = 0
     let letGo = () => {}
     let released = Promise.resolve()
+
+    registerGames(ui.miniApps)
 
     const talk = openTalk(context, config)
     log.info(`[touch-play] AI talk ${talk ? 'available' : 'not configured'}`)
@@ -59,10 +69,13 @@ export default defineMod({
     const show = (message) => {
       if (noticeTimer) Timer.clear(noticeTimer)
       notice = ui.showBalloon(message)
-      noticeTimer = Timer.set(() => {
-        noticeTimer = undefined
-        if (!lifecycle.closed) notice[Symbol.dispose]()
-      }, NOTICE_MS)
+      noticeTimer = Timer.set(hideNotice, NOTICE_MS)
+    }
+    const hideNotice = () => {
+      if (!noticeTimer) return
+      Timer.clear(noticeTimer)
+      noticeTimer = undefined
+      if (!lifecycle.closed) notice[Symbol.dispose]()
     }
     /** Checked for every hold because Wi-Fi can connect or drop at any time. */
     const talkProblem = () => {
@@ -108,6 +121,13 @@ export default defineMod({
     }
 
     const reactions = {
+      // Stops the running reaction and settles the head when something covers the face.
+      pause: {
+        priority: 5,
+        async run() {
+          if (!centered) rest()
+        },
+      },
       glance: {
         priority: 0,
         async run(isInterrupted) {
@@ -299,7 +319,7 @@ export default defineMod({
 
     const director = createDirector(reactions, (error) => log.error(`[touch-play] ${String(error)}`))
     const respond = (name) => {
-      if (centered) return
+      if (centered || away) return
       quietSeconds = 0
       nextGlance = randomBetween(6, 12)
       const wasAsleep = asleep
@@ -323,6 +343,20 @@ export default defineMod({
       },
     )
 
+    /** Play on the face stops while it is covered, and starts afresh when it returns. */
+    const setAway = (value) => {
+      if (lifecycle.closed || away === value) return
+      away = value
+      quietSeconds = 0
+      nextGlance = 6
+      log.info(`[touch-play] face ${away ? 'hidden' : 'shown'}`)
+      if (!away) return
+      gestures.cancel()
+      hideNotice()
+      if (asleep) setAsleep(false)
+      director.play('pause')
+    }
+
     class TouchPadBehavior extends Behavior {
       onTouchBegan(content, _id, _x, y) {
         if (y < MENU_STRIP_HEIGHT) content.bubble('onFaceTouch')
@@ -337,6 +371,8 @@ export default defineMod({
     }
     const pad = new Content(null, { left: 0, right: 0, top: 0, bottom: 0, active: true, Behavior: TouchPadBehavior })
     ui.addEffect(pad, 'touch-play-pad')
+    // The pad leaves the screen along with the face. Piu has no hook for leaving, so look.
+    const watch = Timer.repeat(() => setAway(!pad.application), WATCH_FACE_MS)
 
     input.imu?.subscribe((event) => {
       // Ignore movement caused by a reaction, including the head servos.
@@ -371,7 +407,7 @@ export default defineMod({
     })
 
     const idle = Timer.repeat(() => {
-      if (centered || asleep || director.busy) return
+      if (away || centered || asleep || director.busy) return
       quietSeconds += 1
       if (quietSeconds >= SLEEP_AFTER_SECONDS) director.play('sleep')
       else if (quietSeconds >= nextGlance) {
@@ -382,6 +418,7 @@ export default defineMod({
 
     lifecycle.onClose(async () => {
       Timer.clear(idle)
+      Timer.clear(watch)
       gestures.close()
       ui.removeEffect(pad)
       if (effect) ui.removeEffect(effect)

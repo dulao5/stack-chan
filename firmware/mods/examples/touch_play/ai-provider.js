@@ -43,6 +43,7 @@ function tellTime() {
 }
 
 // 24 kHz mono 16-bit PCM of 「ごめんね。あとで、もういちどきいてね。」 (VOICEVOX:ずんだもん)
+// It is large, so only manifest_voicevox.json puts it in the archive.
 const APOLOGY = 'apology.pcm'
 
 /**
@@ -62,6 +63,7 @@ const unused = () => Promise.reject(new Error('not used'))
 
 /** Recorded in advance, so it also works without the network and is as clear as the answers. */
 function apologize() {
+  if (!Resource.exists(APOLOGY)) throw new Error('VOICEVOXは manifest_voicevox.json でいれてね')
   const source = new Uint8Array(/** @type {any} */ (new Resource(APOLOGY)))
   const bytes = new Uint8Array(new SharedArrayBuffer(source.length))
   bytes.set(source)

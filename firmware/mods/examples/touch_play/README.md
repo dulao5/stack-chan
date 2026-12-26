@@ -13,6 +13,20 @@ A MOD for children that needs no menu. The whole face is one button. A network a
 Touch the top edge of the screen to show the menu button. The menu contains a servo check and
 `Center / 90°`, which holds both servos at their midpoint while you fit the horns. Select it again to resume.
 
+## Games
+
+Touch the top edge of the screen, then the app list button, and pick a game. The back button returns to the face.
+
+| Game | How to play |
+| --- | --- |
+| えあわせ ♡ | Turn two cards to find the same picture. Six pairs; a happy face celebrates at the end |
+| かぞえよう ♪ | Count one to five pictures and touch the big number. Five right answers end the game |
+| なかまはずれ ☆ | Touch the one picture that differs from the other five |
+| めいろ ころころ ◎ | Hold the robot and tilt it to roll the ball to the strawberry. Five mazes; holes appear from the third. Touch to make the current angle level |
+
+Face touches, hold to talk, glancing, sleep, and motion reactions pause while the app list, a game, or a settings screen is open.
+A wrong answer can be tried again, so there is no game over.
+
 This MOD replaces the default app behavior. Hold recording requires a microphone, and the motion reactions require an IMU.
 
 The screen is dimmed to 60%, and to 15% while the robot sleeps, to reduce heat.
@@ -33,6 +47,7 @@ screen says so at startup and with each answer. Quiet parts of the speech are ra
   and needs the matching host.
 - `voicevox` sends the answer to [TTS QUEST](https://github.com/ts-klassen/ttsQuestV3Voicevox), a third-party service that
   creates the voice (VOICEVOX:ずんだもん). It is often slow. When it fails, a recording in the same voice says so.
+  The recording is large, so install `manifest_voicevox.json` instead of `manifest.json` to include it.
 
 The credit of the selected voice is shown, as the terms of these voices require.
 

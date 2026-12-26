@@ -1,0 +1,6 @@
+{
+  "include": ["./manifest.json"],
+  "data": {
+    "*": "./apology"
+  }
+}

@@ -1,7 +1,9 @@
 {
   "include": [
     "$(MODDABLE)/examples/manifest_mod.json",
-    "../../../typings/mod/manifest-host-api.json"
+    "../../../typings/mod/manifest-host-api.json",
+    "$(MODDABLE)/examples/manifest_typings.json",
+    "../../../host/app/manifest_typings.json"
   ],
   "modules": {
     "*": "./mod",
@@ -18,9 +20,26 @@
     "touch-play-player": "./player",
     "touch-play-https": "./https",
     "touch-play-jelly-face": "./jelly-face",
-    "touch-play-jelly-geometry": "./jelly-geometry"
+    "touch-play-jelly-geometry": "./jelly-geometry",
+    "touch-play-games": "./games",
+    "touch-play-memory": "./memory",
+    "touch-play-memory-logic": "./memory-logic",
+    "touch-play-kawaii": "./kawaii",
+    "touch-play-quiz": "./quiz",
+    "touch-play-quiz-logic": "./quiz-logic",
+    "touch-play-maze": "./maze",
+    "touch-play-maze-logic": "./maze-logic",
+    "touch-play-tilt": "./tilt"
   },
-  "data": {
-    "*": "./apology"
+  "resources": {
+    "*-mask": [
+      {
+        "source": "../../../host/modules/ui/assets/fonts/k8x12",
+        "name": "k8x12cute",
+        "size": 24,
+        "characters": "やったね！いくつかなちがうのはどれ？",
+        "monochrome": true
+      }
+    ]
   }
 }
